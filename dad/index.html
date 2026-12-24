@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для папы</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #120d07;
+    overflow: hidden;
+    font-family: 'Iowan Old Style', 'Georgia', 'Times New Roman', serif;
+  }
+  #dust { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .scene {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    padding: 8vh 7vw;
+    transition: opacity 1.1s ease;
+  }
+  #intro { opacity: 1; z-index: 3; }
+  #intro.hidden { opacity: 0; pointer-events: none; }
+
+  .word {
+    opacity: 0;
+    display: inline-block;
+    filter: blur(6px);
+    transform: translateY(10px);
+    animation: appear 1.1s forwards;
+  }
+  @keyframes appear { to { opacity: 1; filter: blur(0); transform: translateY(0); } }
+
+  #intro p {
+    color: #f7ecd8;
+    font-size: clamp(20px, 5vw, 32px);
+    line-height: 1.6;
+    max-width: 640px;
+    margin: 0 0 6vh 0;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.55);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+  }
+  #tapContinue {
+    position: absolute; bottom: 10vh; opacity: 0;
+    color: rgba(247,236,216,0.5);
+    font-size: clamp(11px, 2.2vw, 13px);
+    letter-spacing: 0.22em; text-transform: uppercase;
+    animation: fadein 1s forwards; animation-delay: 0.6s;
+    pointer-events: none;
+  }
+  #beginBtn {
+    opacity: 0;
+    background: transparent;
+    border: 1px solid rgba(247,236,216,0.55);
+    color: #f7ecd8;
+    font-family: inherit;
+    font-size: clamp(14px, 2.6vw, 16px);
+    letter-spacing: 0.18em; text-transform: uppercase;
+    padding: 16px 34px; border-radius: 999px; cursor: pointer;
+    transition: background 0.3s ease, opacity 1.2s ease, transform 0.3s ease;
+    animation: fadein 1.4s forwards; animation-delay: 4.6s;
+  }
+  #beginBtn:active { transform: scale(0.96); }
+  #beginBtn:hover { background: rgba(247,236,216,0.12); }
+  @keyframes fadein { to { opacity: 1; } }
+
+  #stage {
+    position: fixed; inset: 0; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+    background: #000; opacity: 0; pointer-events: none;
+    transition: opacity 1s ease;
+  }
+  #stage.visible { opacity: 1; pointer-events: auto; }
+  video { height: 100%; width: 100%; max-width: 100vw; max-height: 100vh; object-fit: contain; background: #000; }
+
+  #loading {
+    position: fixed; inset: 0; z-index: 2.5;
+    display: flex; align-items: center; justify-content: center;
+    background: #000; opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  #loading.visible { opacity: 1; }
+  #loading span { color: rgba(247,236,216,0.55); font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
+
+  #constellation {
+    position: fixed; inset: 0; z-index: 6;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.4s ease;
+    background: #120d07;
+  }
+  #constellation.visible { opacity: 1; pointer-events: auto; }
+  #constellation .hint {
+    position: absolute; top: 9vh; left: 0; right: 0; text-align: center;
+    color: rgba(247,236,216,0.45);
+    font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  .light {
+    position: absolute; width: 26px; height: 26px;
+    margin-left: -13px; margin-top: -13px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,222,160,0.95), rgba(210,160,70,0.4) 60%, transparent 75%);
+    box-shadow: 0 0 14px 4px rgba(230,190,110,0.45);
+    cursor: pointer;
+    animation: pulse 2.6s ease-in-out infinite;
+    transition: transform 0.3s ease, opacity 0.5s ease;
+  }
+  .light.done {
+    animation: none;
+    background: radial-gradient(circle, rgba(255,245,220,1), rgba(230,180,100,0.6) 60%, transparent 78%);
+    box-shadow: 0 0 22px 8px rgba(240,200,120,0.6);
+    transform: scale(1.15);
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 0.7; } 50% { transform: scale(1.25); opacity: 1; } }
+  .light-word {
+    position: absolute; transform: translate(-50%, -46px);
+    color: #f7ecd8; font-size: clamp(13px, 2.6vw, 16px);
+    letter-spacing: 0.04em; white-space: nowrap; opacity: 0;
+    animation: wordUp 0.6s forwards;
+  }
+  @keyframes wordUp { from { opacity: 0; transform: translate(-50%, -30px); } to { opacity: 1; transform: translate(-50%, -46px); } }
+
+  #finalMessage {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 0 8vw;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.4s ease;
+  }
+  #finalMessage.visible { opacity: 1; }
+  #finalMessage p {
+    color: #f7ecd8;
+    font-size: clamp(22px, 5.2vw, 34px);
+    line-height: 1.6;
+    text-shadow: 0 2px 18px rgba(0,0,0,0.55);
+  }
+  #finalHeart {
+    font-size: 26px; color: #e0a15b; margin-bottom: 18px; opacity: 0.9;
+    cursor: pointer; display: inline-block; transition: transform 0.2s ease;
+  }
+  #finalHeart.beat { animation: heartBeat 0.7s ease; }
+  @keyframes heartBeat {
+    0% { transform: scale(1); } 25% { transform: scale(1.35); }
+    45% { transform: scale(1.05); } 65% { transform: scale(1.25); } 100% { transform: scale(1); }
+  }
+  .final-date {
+    margin-top: 16px; font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.18em; text-transform: uppercase; color: rgba(247,236,216,0.5);
+  }
+  #replayBtn2 {
+    margin-top: 30px; background: transparent;
+    border: 1px solid rgba(247,236,216,0.4); color: rgba(247,236,216,0.85);
+    font-family: inherit; font-size: clamp(12px, 2.4vw, 14px);
+    letter-spacing: 0.14em; text-transform: uppercase;
+    padding: 13px 28px; border-radius: 999px; cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  #replayBtn2:hover { background: rgba(247,236,216,0.1); }
+  #startOverLink {
+    margin-top: 18px; font-size: clamp(11px, 2.1vw, 12px);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: rgba(247,236,216,0.4); cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  #startOverLink:hover { color: rgba(247,236,216,0.65); }
+</style>
+</head>
+<body>
+
+<canvas id="dust"></canvas>
+
+<div id="intro" class="scene">
+  <p id="introText"></p>
+  <button id="beginBtn" style="display:none;">Нажми, когда будешь готов(а)</button>
+  <div id="tapContinue">нажми, чтобы продолжить</div>
+</div>
+
+<div id="stage">
+  <video id="player" playsinline webkit-playsinline preload="auto">
+    <source src="assets/video.mp4" type="video/mp4">
+  </video>
+</div>
+
+<div id="loading"><span>загрузка…</span></div>
+
+<div id="constellation">
+  <div class="hint" id="constHint">найди огоньки</div>
+  <div id="finalMessage">
+    <div>
+      <div id="finalHeart">&#10084;</div>
+      <p>Папа, спасибо за любовь и за семью.</p>
+      <div class="final-date">2026 &#8594; 2027</div>
+      <button id="replayBtn2">Посмотреть ещё раз</button>
+      <div id="startOverLink">сначала</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Golden dust particle background ----------
+const canvas = document.getElementById('dust');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+const DUST_COUNT = 60;
+const motes = [];
+function makeMote(initial) {
+  return {
+    x: Math.random() * W,
+    y: initial ? Math.random() * H : H + 20 + Math.random() * 60,
+    r: 0.7 + Math.random() * 1.8,
+    speed: 0.15 + Math.random() * 0.35,
+    drift: (Math.random() - 0.5) * 0.4,
+    alpha: 0.12 + Math.random() * 0.45,
+    flicker: Math.random() * Math.PI * 2,
+    hue: 38 + Math.random() * 20
+  };
+}
+for (let i = 0; i < DUST_COUNT; i++) motes.push(makeMote(true));
+
+function drawGlow() {
+  const g = ctx.createRadialGradient(W*0.5, H*1.05, H*0.05, W*0.5, H*1.05, H*0.95);
+  g.addColorStop(0, 'rgba(90,60,20,0.28)');
+  g.addColorStop(0.4, 'rgba(50,35,14,0.14)');
+  g.addColorStop(1, 'rgba(18,13,7,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+let t = 0;
+function tick() {
+  t += 1;
+  ctx.fillStyle = '#120d07';
+  ctx.fillRect(0, 0, W, H);
+  drawGlow();
+  for (let i = motes.length - 1; i >= 0; i--) {
+    const e = motes[i];
+    e.y -= e.speed;
+    e.x += Math.sin(t * 0.01 + e.flicker) * e.drift;
+    e.flicker += 0.02;
+    const flick = 0.6 + 0.4 * Math.sin(t * 0.05 + e.flicker);
+    if (e.temp) {
+      e.life--; e.alpha *= 0.985;
+      if (e.life <= 0 || e.y < -20) { motes.splice(i, 1); continue; }
+    } else if (e.y < -20) {
+      Object.assign(e, makeMote(false));
+    }
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${e.hue}, 85%, 70%, ${e.alpha * flick})`;
+    ctx.shadowBlur = 7;
+    ctx.shadowColor = `hsla(${e.hue}, 85%, 65%, ${0.5 * flick})`;
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  requestAnimationFrame(tick);
+}
+tick();
+
+function dustBurst() {
+  const n = 34;
+  for (let i = 0; i < n; i++) {
+    motes.push({
+      x: W / 2 + (Math.random() - 0.5) * W * 0.7,
+      y: H * 0.58 + (Math.random() - 0.5) * H * 0.2,
+      r: 1.2 + Math.random() * 2.0,
+      speed: 0.9 + Math.random() * 1.4,
+      drift: (Math.random() - 0.5) * 1.0,
+      alpha: 0.5 + Math.random() * 0.4,
+      flicker: Math.random() * Math.PI * 2,
+      hue: 40 + Math.random() * 18,
+      temp: true, life: 90 + Math.random() * 50
+    });
+  }
+}
+
+// ---------- Intro text, paragraph by paragraph, tap to continue ----------
+const paragraphs = ["Привет, пап. Хочу, чтобы ты знал: то, что вы с мамой прошли вместе — столько этапов жизни, столько лет бок о бок, — это самое дорогое, что есть. Любить свою женщину и заботиться о ней — это, пожалуй, самое главное в этом мире.", "Нет ничего круче, дороже и лучше этого. Это самое большое, что может подарить жизнь. И вам повезло — вы вместе вырастили двоих детей, в нашей жизни был спорт, мы прошли через трудности, и вы были рядом друг с другом всё это время.", "Теперь береги себя. Твоё здоровье — это самое дорогое, что у тебя есть. Начинай потихоньку думать про пенсию и переезд, и иногда слушай сына — он, может, не во всём разбирается, но кое-что в жизни понимает, не только в отношениях.", "И пока есть силы и здоровье — посмотри мир. Прокатись по России, возьми в аренду самокат, увидь что-то новое, пока есть такая возможность. Рано или поздно всё равно придётся переехать. Я тебя люблю и горжусь тобой."];
+const introP = document.getElementById('introText');
+const tapContinue = document.getElementById('tapContinue');
+const beginBtn = document.getElementById('beginBtn');
+const introEl = document.getElementById('intro');
+let pIndex = 0;
+
+function renderParagraph(text) {
+  introP.innerHTML = '';
+  const words = text.split(' ');
+  let delay = 0.1;
+  words.forEach((w, i) => {
+    const span = document.createElement('span');
+    span.className = 'word';
+    span.style.animationDelay = delay.toFixed(2) + 's';
+    span.textContent = w + (i < words.length - 1 ? '\u00A0' : '');
+    introP.appendChild(span);
+    delay += 0.055;
+  });
+  return delay;
+}
+
+function showParagraph(i) {
+  const lastDelay = renderParagraph(paragraphs[i]);
+  const isLast = i === paragraphs.length - 1;
+  tapContinue.style.display = isLast ? 'none' : 'block';
+  tapContinue.style.animation = 'none';
+  void tapContinue.offsetWidth;
+  tapContinue.style.animation = `fadein 1s forwards`;
+  tapContinue.style.animationDelay = (lastDelay + 0.5) + 's';
+  beginBtn.style.display = isLast ? 'inline-block' : 'none';
+  if (isLast) {
+    beginBtn.style.animation = 'none';
+    void beginBtn.offsetWidth;
+    beginBtn.style.animation = 'fadein 1.4s forwards';
+    beginBtn.style.animationDelay = (lastDelay + 0.6) + 's';
+  }
+}
+showParagraph(0);
+
+introEl.addEventListener('click', (e) => {
+  if (e.target === beginBtn) return;
+  if (pIndex < paragraphs.length - 1) { pIndex++; showParagraph(pIndex); }
+});
+
+// ---------- Begin / video flow ----------
+const stage = document.getElementById('stage');
+const loading = document.getElementById('loading');
+const player = document.getElementById('player');
+let started = false;
+
+function playVideo() {
+  stage.classList.add('visible');
+  player.muted = false;
+  player.currentTime = 0;
+  const enoughBuffered = player.readyState >= 3;
+  if (!enoughBuffered) { loading.classList.add('visible'); }
+  const onPlaying = () => { loading.classList.remove('visible'); };
+  player.addEventListener('playing', onPlaying, { once: true });
+  const p = player.play();
+  if (p && p.catch) { p.catch(() => { player.muted = true; player.play(); }); }
+}
+
+beginBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (started) return;
+  started = true;
+  introEl.classList.add('hidden');
+  playVideo();
+});
+
+player.addEventListener('ended', () => {
+  stage.classList.remove('visible');
+  loading.classList.remove('visible');
+  setTimeout(() => { constellation.classList.add('visible'); }, 1200);
+});
+
+// ---------- Constellation: tap the lights ----------
+const constellation = document.getElementById('constellation');
+const constHint = document.getElementById('constHint');
+const finalMessage = document.getElementById('finalMessage');
+const finalWords = ["Папа,", "спасибо", "за", "любовь", "и", "за", "семью."];
+const lightSpots = [
+  {x: 20, y: 22}, {x: 72, y: 18}, {x: 35, y: 42}, {x: 68, y: 52},
+  {x: 18, y: 68}, {x: 80, y: 72}, {x: 50, y: 85}
+];
+let revealedCount = 0;
+
+finalWords.forEach((word, i) => {
+  const spot = lightSpots[i % lightSpots.length];
+  const light = document.createElement('div');
+  light.className = 'light';
+  light.style.left = spot.x + 'vw';
+  light.style.top = spot.y + 'vh';
+  light.style.animationDelay = (Math.random() * 2) + 's';
+  light.addEventListener('click', () => {
+    if (light.classList.contains('done')) return;
+    light.classList.add('done');
+    const label = document.createElement('div');
+    label.className = 'light-word';
+    label.style.left = spot.x + 'vw';
+    label.style.top = spot.y + 'vh';
+    label.textContent = word;
+    constellation.appendChild(label);
+    revealedCount++;
+    if (revealedCount === finalWords.length) {
+      constHint.style.transition = 'opacity 1s ease';
+      constHint.style.opacity = '0';
+      setTimeout(() => {
+        document.querySelectorAll('.light, .light-word').forEach(el => {
+          el.style.animation = 'none';
+          el.style.transition = 'opacity 1s ease';
+          el.style.opacity = '0';
+        });
+      }, 700);
+      setTimeout(() => {
+        finalMessage.classList.add('visible');
+        dustBurst();
+      }, 1800);
+    }
+  });
+  constellation.appendChild(light);
+});
+
+function resetConstellation() {
+  revealedCount = 0;
+  document.querySelectorAll('.light-word').forEach(el => el.remove());
+  document.querySelectorAll('.light').forEach(el => {
+    el.classList.remove('done');
+    el.style.animation = ''; el.style.transition = ''; el.style.opacity = '';
+  });
+  constHint.style.transition = ''; constHint.style.opacity = '';
+  finalMessage.classList.remove('visible');
+}
+
+const replayBtn2 = document.getElementById('replayBtn2');
+replayBtn2.addEventListener('click', () => {
+  constellation.classList.remove('visible');
+  resetConstellation();
+  playVideo();
+});
+
+const finalHeart = document.getElementById('finalHeart');
+finalHeart.addEventListener('click', (e) => {
+  e.stopPropagation();
+  finalHeart.classList.remove('beat');
+  void finalHeart.offsetWidth;
+  finalHeart.classList.add('beat');
+});
+finalHeart.addEventListener('animationend', () => finalHeart.classList.remove('beat'));
+
+function goToIntro() {
+  player.pause(); player.currentTime = 0;
+  stage.classList.remove('visible');
+  constellation.classList.remove('visible');
+  resetConstellation();
+  started = false; pIndex = 0;
+  showParagraph(0);
+  introEl.classList.remove('hidden');
+}
+document.getElementById('startOverLink').addEventListener('click', (e) => {
+  e.stopPropagation();
+  goToIntro();
+});
+
+if (new URLSearchParams(location.search).has('dev')) {
+  const skipBtn = document.createElement('button');
+  skipBtn.textContent = '\u23E9';
+  skipBtn.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9;opacity:0.4;' +
+    'background:rgba(0,0,0,0.45);color:#f7ecd8;border:1px solid rgba(247,236,216,0.35);' +
+    'border-radius:50%;width:42px;height:42px;font-size:15px;line-height:1;cursor:pointer;';
+  skipBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (stage.classList.contains('visible') && player.duration) {
+      player.currentTime = Math.max(0, player.duration - 3);
+    }
+  });
+  document.body.appendChild(skipBtn);
+}
+</script>
+
+</body>
+</html>
